@@ -1,0 +1,37 @@
+FROM node:24-bookworm-slim AS build
+
+ARG NEXT_PUBLIC_API_URL=http://localhost:3001/api
+ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
+
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+COPY apps/web/package.json apps/web/package.json
+COPY apps/api/package.json apps/api/package.json
+RUN npm install --no-package-lock --no-audit --no-fund
+
+COPY apps/web apps/web
+RUN npm run build --workspace @pep/web
+
+FROM node:24-bookworm-slim AS runtime
+
+ENV NODE_ENV=production
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+COPY apps/web/package.json apps/web/package.json
+COPY apps/api/package.json apps/api/package.json
+RUN npm install --omit=dev --no-package-lock --no-audit --no-fund
+
+COPY --from=build /app/apps/web/.next apps/web/.next
+RUN chown -R node:node /app
+
+COPY --from=build /app/apps/web/.next apps/web/.next
+COPY --from=build /app/apps/web/public apps/web/public
+RUN chown -R node:node /app
+
+EXPOSE 3000
+
+USER node
+
+CMD ["npm", "run", "start", "--workspace", "@pep/web"]

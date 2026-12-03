@@ -1,0 +1,4 @@
+FROM postgres:16-alpine
+
+LABEL org.opencontainers.image.title="PEP PostgreSQL"
+LABEL org.opencontainers.image.description="Banco PostgreSQL do Portal de Editais PampaTec"
